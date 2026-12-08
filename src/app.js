@@ -33,6 +33,7 @@ function createApp({ pool, redis, jwtSecret, jwtIssuer, jwtAudience }) {
     });
     next();
   });
+  app.use(createRateLimiter({ redis, limit: 300, windowSeconds: 60 }));
 
   app.get('/healthz', (req, res) => res.json({ status: 'ok' }));
   app.get('/readyz', async (req, res, next) => {
