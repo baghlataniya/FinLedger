@@ -1,0 +1,3 @@
+CREATE TABLE accounts(id text PRIMARY KEY REFERENCES wallets(id), password_hash text NOT NULL);
+CREATE TABLE payment_jobs(id uuid PRIMARY KEY, owner text NOT NULL REFERENCES accounts(id), idem_key text NOT NULL, recipient text NOT NULL REFERENCES wallets(id), amount bigint NOT NULL CHECK(amount>0), status text NOT NULL DEFAULT 'pending', attempts int NOT NULL DEFAULT 0, provider text, next_attempt timestamptz NOT NULL DEFAULT now(), error text, transfer_id uuid REFERENCES transfers(id), UNIQUE(owner,idem_key));
+CREATE TABLE payment_events(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, job_id uuid REFERENCES payment_jobs(id), kind text NOT NULL, created_at timestamptz DEFAULT now(), published_at timestamptz);

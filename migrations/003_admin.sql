@@ -1,0 +1,2 @@
+ALTER TABLE accounts ADD COLUMN role text NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','admin'));
+CREATE TABLE review_audit (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, job_id uuid NOT NULL REFERENCES payment_jobs(id), actor text NOT NULL REFERENCES accounts(id), decision text NOT NULL CHECK(decision IN ('approve','reject')), reason text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());

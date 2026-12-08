@@ -1,0 +1,11 @@
+node_modules/
+.env
+frontend/dist/
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Local backup files
+*.bak
+*.backup
