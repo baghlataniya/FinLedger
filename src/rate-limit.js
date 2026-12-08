@@ -1,29 +1,35 @@
-const incrementScript = `
-  local count = redis.call('INCR', KEYS[1])
-  if count == 1 then
-    redis.call('EXPIRE', KEYS[1], ARGV[1])
-  end
-  return {count, redis.call('TTL', KEYS[1])}
-`;
+const { ipKeyGenerator, rateLimit } = require('express-rate-limit');
+const { RedisStore } = require('rate-limit-redis');
 
-function createRateLimiter({ redis, limit, windowSeconds }) {
-  return async (req, res, next) => {
-    try {
-      const identity = req.user?.sub || req.ip;
-      const [count, ttl] = await redis.eval(incrementScript, {
-        keys: [`rate-limit:${identity}`],
-        arguments: [String(windowSeconds)],
-      });
+function createRateLimiter({
+  redis,
+  limit,
+  windowSeconds,
+  identity = 'ip',
+  store,
+}) {
+  const redisStore =
+    store ||
+    new RedisStore({
+      prefix: `finledger:${identity}:`,
+      sendCommand: (...args) => redis.sendCommand(args),
+    });
 
-      if (Number(count) > limit) {
-        res.set('Retry-After', String(Math.max(1, Number(ttl))));
-        return res.status(429).json({ error: 'Rate limit exceeded' });
-      }
-      return next();
-    } catch (error) {
-      return next(error);
-    }
-  };
+  return rateLimit({
+    windowMs: windowSeconds * 1000,
+    limit,
+    store: redisStore,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator:
+      identity === 'user'
+        ? (req) => {
+            if (req.user?.sub) return `user:${req.user.sub}`;
+            return `ip:${ipKeyGenerator(req.ip)}`;
+          }
+        : undefined,
+    handler: (req, res) => res.status(429).json({ error: 'Rate limit exceeded' }),
+  });
 }
 
 module.exports = { createRateLimiter };

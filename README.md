@@ -55,6 +55,6 @@ npm test
 ```
 
 The unit tests cover transfer transaction sequencing and failure behavior,
-authentication and RBAC, Redis-backed rate limiting, and retry/circuit-breaker
-behavior. They do not replace integration tests against live PostgreSQL,
-Redis, or Kafka.
+authentication and RBAC, rate-limit middleware behavior, and
+retry/circuit-breaker behavior. They do not replace integration tests against
+live PostgreSQL, Redis, or Kafka.

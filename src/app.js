@@ -55,8 +55,13 @@ function createApp({ pool, redis, jwtSecret, jwtIssuer, jwtAudience }) {
   app.post(
     '/api/transfers',
     authenticate({ secret: jwtSecret, issuer: jwtIssuer, audience: jwtAudience }),
+    createRateLimiter({
+      redis,
+      limit: 60,
+      windowSeconds: 60,
+      identity: 'user',
+    }),
     requireRole('customer', 'admin'),
-    createRateLimiter({ redis, limit: 60, windowSeconds: 60 }),
     async (req, res) => {
       const payment = await createTransfer(pool, {
         actorId: req.user.sub,
